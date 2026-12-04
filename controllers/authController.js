@@ -35,10 +35,28 @@ const generateToken = (user) =>
   );
 
 const findUserByEmailOrPhone = async ({ email, phone }) => {
+  if(phone !== undefined && typeof(phone) !== "string") {
+    const err = new Error ("Phone number must be a string");
+    err.status = 400;
+    throw err;
+  }
+
+  if(email !== undefined && typeof(email) !== "string") {
+    const err = new Error ("Email must be a string");
+    err.status = 400;
+    throw err;
+  }
+
+  if(!email?.trim() && !phone?.trim()) {
+    const err = new Error ("At least the email or the phone number must be provided");
+    err.status = 400;
+    throw err;
+  }
+
   return User.findOne({
     $or: [
-      email ? { email: email.toLowerCase().trim() } : null,
-      phone ? { phone } : null,
+      email?.trim() ? { email: email.toLowerCase().trim() } : null,
+      phone?.trim() ? { phone: phone.trim() } : null,
     ].filter(Boolean),
   });
 };
@@ -47,18 +65,18 @@ const findUserByEmailOrPhone = async ({ email, phone }) => {
 // REGISTER USER
 // --------------------
 exports.registerUser = asyncHandler(async (req, res) => {
-  const { name, email, phone, password, role = 'general' } = req.body;
+  const { name, email, phone, password } = req.body;
 
   // Required fields
-  if (!email || !password) {
+  if(!email || !password) {
     return res.status(400).json({
       success: false,
       message: 'Email and password are required.',
     });
   }
 
-  // Email validation (FIX)
-  if (!isValidEmail(email)) {
+  // Email validation
+  if(!isValidEmail(email)) {
     return res.status(400).json({
       success: false,
       message: 'Invalid email format.',
@@ -66,7 +84,7 @@ exports.registerUser = asyncHandler(async (req, res) => {
   }
 
   // Password strength
-  if (!isStrongPassword(password)) {
+  if(!isStrongPassword(password)) {
     return res.status(400).json({
       success: false,
       message:
@@ -75,29 +93,25 @@ exports.registerUser = asyncHandler(async (req, res) => {
   }
 
   // Unique checks
-  if (await findUserByEmailOrPhone({ email })) {
+  if(await findUserByEmailOrPhone({ email })) {
     return res.status(409).json({
       success: false,
       message: 'Email already in use.',
     });
   }
 
-  if (phone && (await findUserByEmailOrPhone({ phone }))) {
+  if(phone && (await findUserByEmailOrPhone({ phone }))) {
     return res.status(409).json({
       success: false,
       message: 'Phone already in use.',
     });
   }
 
-  // Prevent unsafe role creation
-  const safeRole = ['admin', 'employee'].includes(role) ? role : 'general';
-
   const user = await User.create({
     name,
     email: email.toLowerCase().trim(),
-    phone,
     password,
-    role: safeRole,
+    phone,
   });
 
   res.status(201).json({
