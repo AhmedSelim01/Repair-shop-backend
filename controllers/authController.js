@@ -130,7 +130,13 @@ exports.registerUser = asyncHandler(async (req, res) => {
 exports.loginUser = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
-  if (!email || !password) {
+  if(typeof(email) !== "string" || typeof(password) !== "string") {
+    const err = new Error ("Email and Password need to be a string");
+    err.status = 400;
+    throw err;
+  }
+
+  if (!email.trim() || !password) {
     return res.status(400).json({
       success: false,
       message: 'Email and password are required.',
