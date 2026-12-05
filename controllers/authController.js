@@ -67,15 +67,36 @@ const findUserByEmailOrPhone = async ({ email, phone }) => {
 exports.registerUser = asyncHandler(async (req, res) => {
   const { name, email, phone, password } = req.body;
 
-  // Required fields
-  if(!email || !password) {
+  // Validate mandatory field types before processing input
+  if(typeof(name) !== "string" || typeof(email) !== "string" || typeof(password) !== "string") {
+    const err = new Error ("Name, email, and Password need to be a string");
+    err.status = 400;
+    throw err;
+  }
+
+  // Phone is optional, but must be a string when provided
+  if(phone !== undefined && typeof(phone) !== "string") {
+    const err = new Error ("Phone number must be a string");
+    err.status = 400;
+    throw err;
+  }
+  
+  // Reject provided empty or whitespace-only phone numbers
+  if(phone !== undefined && phone.trim() === "") {
+    const err = new Error ("Phone number must not be blank");
+    err.status = 400;
+    throw err;
+  }
+
+  // Reject empty required fields and whitespace-only names or emails
+  if(!name.trim() || !email.trim() || !password) {
     return res.status(400).json({
       success: false,
-      message: 'Email and password are required.',
+      message: 'Name, email, and password are required.',
     });
   }
 
-  // Email validation
+  // Validate email format
   if(!isValidEmail(email)) {
     return res.status(400).json({
       success: false,
@@ -83,7 +104,7 @@ exports.registerUser = asyncHandler(async (req, res) => {
     });
   }
 
-  // Password strength
+  // Enforce password strength requirements
   if(!isStrongPassword(password)) {
     return res.status(400).json({
       success: false,
@@ -92,7 +113,7 @@ exports.registerUser = asyncHandler(async (req, res) => {
     });
   }
 
-  // Unique checks
+  // Check for existing accounts before creating a new user
   if(await findUserByEmailOrPhone({ email })) {
     return res.status(409).json({
       success: false,
@@ -100,6 +121,7 @@ exports.registerUser = asyncHandler(async (req, res) => {
     });
   }
 
+  // Check for existing accounts before creating a new user
   if(phone && (await findUserByEmailOrPhone({ phone }))) {
     return res.status(409).json({
       success: false,
@@ -107,6 +129,7 @@ exports.registerUser = asyncHandler(async (req, res) => {
     });
   }
 
+  // Create user with the default role defined by the schema
   const user = await User.create({
     name,
     email: email.toLowerCase().trim(),
