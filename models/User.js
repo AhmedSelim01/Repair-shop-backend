@@ -5,7 +5,11 @@ const { parsePhoneNumberWithError } = require('libphonenumber-js');
 
 const UserSchema = new mongoose.Schema(
   {
-    name: { type: String, required: true, trim: true },
+    name: { 
+      type: String, 
+      required: true, 
+      trim: true 
+    },
 
     email: {
       type: String,
@@ -48,12 +52,29 @@ const UserSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true },
     isDeleted: { type: Boolean, default: false },
 
-    resetCode: { type: String, default: null },
-    resetCodeExpires: { type: Date, default: null },
+    resetCode: 
+    { 
+      type: String, 
+      default: null 
+    },
+
+    resetCodeExpires: 
+    { 
+      type: Date, 
+      default: null 
+    },
 
     // small role-scoped objects
-    driverInfo: { type: mongoose.Schema.Types.Mixed, default: null },
-    companyDetails: { type: mongoose.Schema.Types.Mixed, default: null }
+    driverInfo: 
+    { 
+      type: mongoose.Schema.Types.Mixed, 
+      default: null 
+    },
+
+    companyDetails: { 
+      type: mongoose.Schema.Types.Mixed, 
+      default: null 
+    }
   },
   {
     timestamps: true,
