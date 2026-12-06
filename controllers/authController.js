@@ -175,6 +175,13 @@ exports.loginUser = asyncHandler(async (req, res) => {
     });
   }
 
+  if(user.isActive !== true || user.isDeleted !== false) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied" 
+    })
+  }
+
   res.status(200).json({
     success: true,
     _id: user._id,
