@@ -9,6 +9,10 @@ require('dotenv').config();
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
 
+if(typeof(JWT_SECRET) !== "string" || JWT_SECRET.trim().length < 32) {
+  throw new Error("The JWT secret does not meet the requirements");
+}
+
 // --------------------
 // Helper functions
 // --------------------
