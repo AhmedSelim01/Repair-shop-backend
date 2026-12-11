@@ -29,10 +29,7 @@ const isValidEmail = (email) => {
 const generateToken = (user) =>
   jwt.sign(
     {
-      id: user._id.toString(),
-      role: user.role,
-      email: user.email,
-      companyId: user.companyId || null,
+      id: user._id.toString()
     },
     JWT_SECRET,
     { expiresIn: JWT_EXPIRES_IN }
