@@ -18,6 +18,9 @@ if(typeof(JWT_SECRET) !== "string" || JWT_SECRET.trim().length < 32) {
 // --------------------
 const isStrongPassword = (pw) => {
   if (!pw || typeof pw !== 'string') return false;
+  
+  if(Buffer.byteLength(pw, 'utf8') > 72) return false;
+
   return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$/.test(pw);
 };
 
@@ -110,7 +113,13 @@ exports.registerUser = asyncHandler(async (req, res) => {
     return res.status(400).json({
       success: false,
       message:
-        'Password must be at least 8 characters and include uppercase, lowercase, number, and special character.',
+        `Password requirements:
+        - Minimum length: 8 characters.
+        - Maximum length: 72 standard English letters, numbers or symbols (fewer when using Arabic letters or emojis).
+        - At least one uppercase letter.
+        - At least one lowercase letter.
+        - At least one number.
+        - At least one special character: @$!%\*?&.`
     });
   }
 
@@ -165,6 +174,13 @@ exports.loginUser = asyncHandler(async (req, res) => {
       success: false,
       message: 'Email and password are required.',
     });
+  }
+
+  if(Buffer.byteLength(password, 'utf8') > 72) {
+    return res.status(400).json({ 
+      success: false, 
+      message: "Password is too long. Please use a shorter password"
+    })
   }
 
   const user = await findUserByEmailOrPhone({ email });
@@ -267,7 +283,13 @@ exports.resetPassword = asyncHandler(async (req, res) => {
     return res.status(400).json({
       success: false,
       message:
-        'New password must be at least 8 characters and include uppercase, lowercase, number, and special character.',
+        `Password requirements:
+        - Minimum length: 8 characters.
+        - Maximum length: 72 standard English letters, numbers or symbols (fewer when using Arabic letters or emojis).
+        - At least one uppercase letter.
+        - At least one lowercase letter.
+        - At least one number.
+        - At least one special character: @$!%\*?&.`
     });
   }
 
