@@ -1,9 +1,10 @@
 // controllers/authController.js
-const asyncHandler = require('express-async-handler');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const passwordResetLimiter = require('../models/RateLimiter'); // assume exists
+const asyncHandler = require('express-async-handler');
+const normalizePhone = require ('../utils/normalizePhone');
+const passwordResetLimiter = require('../models/RateLimiter');
 require('dotenv').config();
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -39,11 +40,6 @@ const generateToken = (user) =>
   );
 
 const findUserByEmailOrPhone = async ({ email, phone }) => {
-  if(phone !== undefined && typeof(phone) !== "string") {
-    const err = new Error ("Phone number must be a string");
-    err.status = 400;
-    throw err;
-  }
 
   if(email !== undefined && typeof(email) !== "string") {
     const err = new Error ("Email must be a string");
@@ -57,10 +53,12 @@ const findUserByEmailOrPhone = async ({ email, phone }) => {
     throw err;
   }
 
+  if(phone) {phone = normalizePhone(phone); }
+
   return User.findOne({
     $or: [
       email?.trim() ? { email: email.toLowerCase().trim() } : null,
-      phone?.trim() ? { phone: phone.trim() } : null,
+      phone?.trim() ? { phone: phone } : null,
     ].filter(Boolean),
   });
 };
@@ -139,22 +137,30 @@ exports.registerUser = asyncHandler(async (req, res) => {
     });
   }
 
-  // Create user with the default role defined by the schema
-  const user = await User.create({
-    name,
-    email: email.toLowerCase().trim(),
-    password,
-    phone,
-  });
-
-  res.status(201).json({
-    success: true,
-    _id: user._id,
-    email: user.email,
-    role: user.role,
-    token: generateToken(user),
-    message: 'User registered successfully.',
-  });
+  try {
+    const userData = { name, email: email.toLowerCase().trim(), password }
+    if(phone !== undefined){
+      userData.phone = phone;
+    }
+    // Create user with the default role defined by the schema
+    const user = await User.create(userData);
+    res.status(201).json({
+      success: true,
+      _id: user._id,
+      email: user.email,
+      role: user.role,
+      token: generateToken(user),
+      message: 'User registered successfully.',
+    });
+  } catch (err) {
+    if(err.code === 11000){
+      return res.status(409).json({
+      success: false,
+      message: 'Email already in use.',
+    });
+    }
+    throw err;
+  }
 });
 
 // --------------------

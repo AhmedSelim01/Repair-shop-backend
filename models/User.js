@@ -1,7 +1,7 @@
 // models/User.js
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
-const { parsePhoneNumberWithError } = require('libphonenumber-js');
+const normalizePhone = require('../utils/normalizePhone'); 
 
 const UserSchema = new mongoose.Schema(
   {
@@ -87,10 +87,9 @@ const UserSchema = new mongoose.Schema(
 UserSchema.pre('validate', function (next) {
   if (this.phone) {
     try {
-      const parsed = parsePhoneNumberWithError(this.phone, 'AE');
-      this.phone = parsed.number; // E.164
+      this.phone = normalizePhone(this.phone);
     } catch (err) {
-      return next(new Error('Invalid phone number for AE (expect international/E.164 or local).'));
+      return next(err);
     }
   }
   next();
