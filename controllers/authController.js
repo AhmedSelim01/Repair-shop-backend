@@ -48,7 +48,7 @@ const findUserByEmailOrPhone = async ({ email, phone }) => {
   }
 
   if(!email?.trim() && !phone?.trim()) {
-    const err = new Error ("At least the email or the phone number must be provided");
+    const err = new Error ("At least the email must be provided");
     err.status = 400;
     throw err;
   }
@@ -121,22 +121,6 @@ exports.registerUser = asyncHandler(async (req, res) => {
     });
   }
 
-  // Check for existing accounts before creating a new user
-  if(await findUserByEmailOrPhone({ email })) {
-    return res.status(409).json({
-      success: false,
-      message: 'Email already in use.',
-    });
-  }
-
-  // Check for existing accounts before creating a new user
-  if(phone && (await findUserByEmailOrPhone({ phone }))) {
-    return res.status(409).json({
-      success: false,
-      message: 'Phone already in use.',
-    });
-  }
-
   try {
     const userData = { name, email: email.toLowerCase().trim(), password }
     if(phone !== undefined){
@@ -156,7 +140,7 @@ exports.registerUser = asyncHandler(async (req, res) => {
     if(err.code === 11000){
       return res.status(409).json({
       success: false,
-      message: 'Email already in use.',
+      message: 'Registration could not be completed. If you already have an account, try logging in.',
     });
     }
     throw err;
@@ -219,7 +203,7 @@ exports.loginUser = asyncHandler(async (req, res) => {
 // REQUEST RESET CODE
 // --------------------
 exports.requestResetCode = asyncHandler(async (req, res) => {
-  const { email, phone } = req.body;
+  const { email } = req.body;
 
   try {
     await passwordResetLimiter.consume(req.ip);
@@ -230,14 +214,14 @@ exports.requestResetCode = asyncHandler(async (req, res) => {
     });
   }
 
-  if (!email && !phone) {
+  if (!email) {
     return res.status(400).json({
       success: false,
-      message: 'Email or phone is required.',
+      message: 'Email is required.',
     });
   }
 
-  const user = await findUserByEmailOrPhone({ email, phone });
+  const user = await findUserByEmailOrPhone({ email });
 
   // Do not reveal account existence
   if (!user) {
@@ -254,7 +238,7 @@ exports.requestResetCode = asyncHandler(async (req, res) => {
   await user.save();
 
   console.info(
-    `Password reset code for ${user.email || user.phone}: ${resetCode}`
+    `Password reset code for ${user.email}: ${resetCode}`
   );
 
   res.status(200).json({
@@ -267,7 +251,7 @@ exports.requestResetCode = asyncHandler(async (req, res) => {
 // RESET PASSWORD
 // --------------------
 exports.resetPassword = asyncHandler(async (req, res) => {
-  const { email, phone, resetCode, newPassword } = req.body;
+  const { email, resetCode, newPassword } = req.body;
 
   try {
     await passwordResetLimiter.consume(req.ip);
@@ -278,10 +262,10 @@ exports.resetPassword = asyncHandler(async (req, res) => {
     });
   }
 
-  if (!resetCode || !newPassword || (!email && !phone)) {
+  if (!resetCode || !newPassword || !email) {
     return res.status(400).json({
       success: false,
-      message: 'resetCode, newPassword, and email or phone are required.',
+      message: 'resetCode, newPassword, and email are required.',
     });
   }
 
@@ -299,7 +283,7 @@ exports.resetPassword = asyncHandler(async (req, res) => {
     });
   }
 
-  const user = await findUserByEmailOrPhone({ email, phone });
+  const user = await findUserByEmailOrPhone({ email });
 
   if (
     !user ||
